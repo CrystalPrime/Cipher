@@ -1,0 +1,9 @@
+fastapi>=0.115
+uvicorn>=0.30
+duckdb>=1.1
+openai>=1.50
+pandas>=2.2
+numpy>=1.26
+openpyxl>=3.1
+python-multipart>=0.0.9
+python-dotenv>=1.0

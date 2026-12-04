@@ -1,0 +1,48 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{width:1600px;height:560px;background:#0b0d14;color:#e7e9f2;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;position:relative;overflow:hidden;
+ background-image:radial-gradient(800px 420px at 88% 10%,rgba(99,102,241,.28),transparent 60%),radial-gradient(700px 400px at 55% 115%,rgba(34,211,238,.16),transparent 60%)}
+.grid{position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.035) 1px,transparent 1px);background-size:44px 44px;
+ mask-image:radial-gradient(ellipse at 70% 40%,#000 0%,transparent 70%);-webkit-mask-image:radial-gradient(ellipse at 70% 40%,#000 0%,transparent 70%)}
+.left{position:absolute;left:96px;top:0;bottom:0;width:760px;display:flex;flex-direction:column;justify-content:center}
+.logo{display:flex;align-items:center;gap:16px;margin-bottom:26px}
+.mark{width:54px;height:54px;border-radius:15px;background:linear-gradient(135deg,#6366f1,#22d3ee);display:grid;place-items:center;box-shadow:0 10px 36px rgba(99,102,241,.5)}
+.logo b{font-size:15px;letter-spacing:5px;color:#9097ad;font-weight:600}
+h1{font-size:132px;line-height:1;letter-spacing:-5px;font-weight:750;background:linear-gradient(135deg,#fff 25%,#a5b4fc 60%,#67e8f9);-webkit-background-clip:text;background-clip:text;color:transparent}
+.tag{font-size:36px;font-weight:600;margin-top:18px;letter-spacing:-.8px}
+.sub{font-size:21px;color:#9097ad;margin-top:12px;max-width:680px;line-height:1.45}
+.pills{display:flex;gap:12px;margin-top:34px}
+.pills span{font-size:15.5px;padding:9px 17px;border-radius:99px;border:1px solid #2c3347;background:rgba(22,26,38,.8);color:#cbd2e6;font-weight:500}
+.pills span i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:9px;background:#34d399}
+.right{position:absolute;right:70px;top:50px;width:640px;height:460px}
+.card{position:absolute;background:rgba(17,20,29,.94);border:1px solid #2c3347;border-radius:20px;box-shadow:0 24px 60px rgba(0,0,0,.55)}
+.q{left:0;top:10px;width:400px;padding:20px 22px}
+.q small{font-size:12px;letter-spacing:1.4px;color:#636a82;font-weight:700}
+.q p{margin-top:9px;font-size:21px;font-weight:550;line-height:1.35}
+.sql{left:150px;top:140px;width:470px;padding:18px 22px;font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:15px;line-height:1.7;color:#cbd2e6}
+.sql .k{color:#c4b5fd}.sql .s{color:#86efac}.sql .f{color:#7dd3fc}
+.sql small{display:block;font-family:inherit;font-size:12px;letter-spacing:1.4px;color:#636a82;font-weight:700;margin-bottom:6px}
+.guard{left:0;top:318px;width:262px;padding:16px 18px 16px 16px;display:flex;align-items:center;gap:14px;border-color:rgba(52,211,153,.45);background:rgba(10,32,26,.95)}
+.guard b{display:block;font-size:18px;color:#a7f3d0}.guard span{font-size:13.5px;color:#6ee7b7}
+.res{left:288px;top:290px;width:332px;height:160px;padding:18px 22px}
+.res small{font-size:12px;letter-spacing:1.4px;color:#636a82;font-weight:700}
+.bars{display:flex;align-items:flex-end;gap:13px;height:96px;margin-top:12px}
+.bars div{flex:1;border-radius:6px 6px 2px 2px;background:linear-gradient(180deg,#6366f1,#4338ca)}
+.bars div:first-child{background:linear-gradient(180deg,#22d3ee,#6366f1)}
+.flow{position:absolute;left:0;top:0;width:640px;height:460px;pointer-events:none}
+</style></head><body>
+<div class="grid"></div>
+<div class="left">
+  <div class="logo"><div class="mark"><svg width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"><path d="M21 11a7 7 0 1 0 0 10"/></svg></div><b>NATURAL LANGUAGE → SQL</b></div>
+  <h1>Cipher</h1>
+  <div class="tag">Ask your data in plain language.</div>
+  <div class="sub">A text-to-SQL analyst agent whose safety doesn't depend on the model behaving.</div>
+  <div class="pills"><span><i></i>AST SQL guard</span><span><i></i>Read-only DuckDB</span><span><i></i>Runs offline</span><span><i></i>72 tests</span></div>
+</div>
+<div class="right">
+  <div class="card q"><small>YOU ASK</small><p>Which category has the highest return rate?</p></div>
+  <div class="card sql"><small>CIPHER WRITES SQL</small><span class="k">WITH</span> sold <span class="k">AS</span> (<span class="k">SELECT</span> category, <span class="f">COUNT</span>(*) …<br><span class="k">SELECT</span> category, <span class="f">ROUND</span>(<span class="s">100.0</span> * r / s, <span class="s">1</span>)<br><span class="k">FROM</span> sold <span class="k">LEFT JOIN</span> ret <span class="k">USING</span> (category)</div>
+  <div class="card guard"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></svg><div><b>Guard: passed</b><span>1 SELECT · allowed tables</span></div></div>
+  <div class="card res"><small>ANSWER · TABLE · CHART · XLSX</small><div class="bars"><div style="height:100%"></div><div style="height:72%"></div><div style="height:49%"></div><div style="height:35%"></div><div style="height:27%"></div><div style="height:25%"></div><div style="height:21%"></div><div style="height:13%"></div></div></div>
+</div>
+</body></html>
