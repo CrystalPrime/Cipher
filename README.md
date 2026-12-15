@@ -4,7 +4,7 @@
 
 <br>
 
-[![tests](https://img.shields.io/badge/tests-80%20passing-34d399?style=flat-square)](tests)
+[![tests](https://img.shields.io/badge/tests-81%20passing-34d399?style=flat-square)](tests)
 [![python](https://img.shields.io/badge/python-3.10%2B-6366f1?style=flat-square)](requirements.txt)
 [![duckdb](https://img.shields.io/badge/DuckDB-read--only-22d3ee?style=flat-square)](cipher/executor.py)
 [![license](https://img.shields.io/badge/license-MIT-9097ad?style=flat-square)](LICENSE)
@@ -19,7 +19,7 @@ the repo ships a synthetic e-commerce dataset and a scripted demo model, so `git
 ```bash
 pip install -r requirements.txt
 python -m cipher                 # generates the data on first run
-# open http://127.0.0.1:8000
+# open http://127.0.0.1:8000        (landing page; the app is at /app)
 ```
 
 Set `OPENAI_API_KEY` (any OpenAI-compatible endpoint), `ANTHROPIC_API_KEY`, or `CIPHER_PROVIDER=ollama` and the same app talks to a real model instead.
@@ -75,7 +75,7 @@ flowchart LR
 - **`cipher/agent.py`** – a LangChain tool-calling agent; its only tools are guarded SQL runners, and the step limit and invented-ID check stay in our code.
 - **`cipher/llm.py` / `demo.py`** – LangChain chat models (OpenAI-compatible, Anthropic, Ollama) and a scripted offline model built on the same interface.
 - **`cipher/data.py`** – seeded synthetic dataset generator.
-- **`cipher/static/index.html`** – the whole UI in one file, no build step, no CDN.
+- **`cipher/static/`** – `landing.html` (served at `/`) and `index.html` (the app, at `/app`). Plain HTML/CSS/JS, no build step, no CDN, light and dark theme.
 
 ## The dataset (100% synthetic)
 
@@ -116,7 +116,7 @@ applied the `Completed` / `line_total` rules from the prompt on its own, and ref
 
 ```bash
 pip install -r requirements-dev.txt
-pytest            # 80 tests, ~10 s
+pytest            # 81 tests, ~10 s
 ```
 
 The suite covers the guard (allowed queries, stacked statements, DDL/DML, `COPY`/`ATTACH`/`PRAGMA`, external functions,
@@ -143,7 +143,7 @@ cipher/
   data.py       synthetic dataset generator
   server.py     FastAPI app
   static/       single-file UI
-tests/          80 tests
+tests/          81 tests
 docs/           screenshots
 ```
 

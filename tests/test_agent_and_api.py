@@ -140,3 +140,10 @@ def test_model_failure_is_a_clean_502(con, tmp_path, monkeypatch):
     monkeypatch.setattr("cipher.server.AUDIT_PATH", tmp_path / "audit.jsonl")
     r = TestClient(create_app(scripted(boom, "broken"), con)).post("/api/chat", json={"message": "hi"})
     assert r.status_code == 502 and "model call failed" in r.json()["error"]
+
+
+def test_landing_and_app_pages_are_served(client):
+    landing, panel = client.get("/"), client.get("/app")
+    assert landing.status_code == 200 and "Ask your data" in landing.text and 'href="/app"' in landing.text
+    assert panel.status_code == 200 and 'id="chat"' in panel.text
+    assert landing.text != panel.text

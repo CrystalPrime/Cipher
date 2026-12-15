@@ -83,7 +83,11 @@ def create_app(llm: LLM | None = None, con: duckdb.DuckDBPyConnection | None = N
             cur.close()
 
     @app.get("/")
-    def index():
+    def landing():
+        return FileResponse(STATIC / "landing.html", headers={"Cache-Control": "no-store"})
+
+    @app.get("/app")
+    def panel():
         return FileResponse(STATIC / "index.html", headers={"Cache-Control": "no-store"})
 
     @app.get("/api/health")
