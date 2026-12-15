@@ -15,7 +15,9 @@ import re
 from dataclasses import dataclass
 from typing import Callable
 
-from .llm import Reply, ToolCall
+from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, ToolMessage
+
+from .llm import LLM, CallbackChatModel, tool_call_message
 
 SALES, RETURNS = "query_sales", "query_returns"
 
@@ -159,15 +161,15 @@ FALLBACK = ("I'm running in **demo mode** (no API key configured), so I only und
             "Try one of the suggestions, or set `OPENAI_API_KEY` to connect a real model and ask anything.")
 
 
-def _last_user(messages: list[dict]) -> tuple[str, int]:
-    """Text of the latest user message and how many tool results followed it."""
+def _last_user(messages: list[BaseMessage]) -> tuple[str, list[ToolMessage]]:
+    """Text of the latest user message and the tool results that followed it."""
     for i in range(len(messages) - 1, -1, -1):
-        if messages[i]["role"] == "user":
-            text = messages[i]["content"]
+        if isinstance(messages[i], HumanMessage):
+            text = messages[i].text
             if "Current question:" in text:
                 text = text.split("Current question:")[-1]
-            return text.strip(), sum(1 for m in messages[i + 1:] if m["role"] == "tool")
-    return "", 0
+            return text.strip(), [m for m in messages[i + 1:] if isinstance(m, ToolMessage)]
+    return "", []
 
 
 def pick(question: str) -> Scenario | None:
@@ -181,17 +183,20 @@ def pick(question: str) -> Scenario | None:
     return None
 
 
-class ScriptedLLM:
-    name = "demo (scripted)"
-    is_demo = True
+def _respond(messages: list[BaseMessage]) -> AIMessage:
+    question, tool_results = _last_user(messages)
+    scenario = pick(question)
+    if scenario is None:
+        return AIMessage(FALLBACK)
+    done = len(tool_results)
+    if done < len(scenario.plan):
+        tool, sql = scenario.plan[done]
+        return tool_call_message(f"call_{done}", tool, {"sql": sql})
+    # the rows of the last query that succeeded (the executor attaches them to the tool message)
+    rows = next((m.artifact for m in reversed(tool_results) if m.artifact), [])
+    return AIMessage(scenario.final(rows) if rows else "The query returned no rows.")
 
-    def complete(self, messages: list[dict], tools: list[dict], run=None) -> Reply:
-        question, done = _last_user(messages)
-        scenario = pick(question)
-        if scenario is None:
-            return Reply(FALLBACK)
-        if done < len(scenario.plan):
-            tool, sql = scenario.plan[done]
-            return Reply(None, [ToolCall(f"call_{done}", tool, {"sql": sql})])
-        rows = run.rows if run is not None and run.rows else []
-        return Reply(scenario.final(rows) if rows else "The query returned no rows.")
+
+def scripted_llm() -> LLM:
+    """The no-key demo model: a deterministic script that writes real SQL for a few questions."""
+    return LLM(model=CallbackChatModel(respond=_respond, label="demo (scripted)"), name="demo (scripted)", is_demo=True)

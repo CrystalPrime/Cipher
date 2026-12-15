@@ -21,7 +21,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from pydantic import BaseModel, Field
 
 from . import agent, data, demo
-from .llm import LLM, OpenAICompatibleLLM
+from .llm import LLM, build_llm
 
 load_dotenv()
 
@@ -42,14 +42,6 @@ class ChatRequest(BaseModel):
     history: list[Turn] = []
 
 
-def make_llm() -> LLM:
-    key = os.environ.get("OPENAI_API_KEY", "").strip()
-    if not key:
-        return demo.ScriptedLLM()
-    return OpenAICompatibleLLM(os.environ.get("CIPHER_MODEL", "gpt-4o-mini"), key,
-                               os.environ.get("OPENAI_BASE_URL") or None)
-
-
 def open_db(path: Path = DB_PATH) -> duckdb.DuckDBPyConnection:
     """Read-only + no file/network access from SQL: defence in depth behind the guard."""
     if not path.exists():
@@ -60,7 +52,7 @@ def open_db(path: Path = DB_PATH) -> duckdb.DuckDBPyConnection:
 
 def create_app(llm: LLM | None = None, con: duckdb.DuckDBPyConnection | None = None) -> FastAPI:
     app = FastAPI(title="Cipher", version="1.0.0", docs_url="/api/docs", redoc_url=None)
-    state = {"llm": llm or make_llm(), "con": con or open_db()}
+    state = {"llm": llm or build_llm(), "con": con or open_db()}
     results: OrderedDict[str, dict] = OrderedDict()
     lock = Lock()
 

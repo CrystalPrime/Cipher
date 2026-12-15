@@ -4,7 +4,7 @@
 
 <br>
 
-[![tests](https://img.shields.io/badge/tests-72%20passing-34d399?style=flat-square)](tests)
+[![tests](https://img.shields.io/badge/tests-80%20passing-34d399?style=flat-square)](tests)
 [![python](https://img.shields.io/badge/python-3.10%2B-6366f1?style=flat-square)](requirements.txt)
 [![duckdb](https://img.shields.io/badge/DuckDB-read--only-22d3ee?style=flat-square)](cipher/executor.py)
 [![license](https://img.shields.io/badge/license-MIT-9097ad?style=flat-square)](LICENSE)
@@ -22,7 +22,7 @@ python -m cipher                 # generates the data on first run
 # open http://127.0.0.1:8000
 ```
 
-Set `OPENAI_API_KEY` (any OpenAI-compatible endpoint) and the same app talks to a real model instead.
+Set `OPENAI_API_KEY` (any OpenAI-compatible endpoint), `ANTHROPIC_API_KEY`, or `CIPHER_PROVIDER=ollama` and the same app talks to a real model instead.
 
 ---
 
@@ -58,7 +58,7 @@ the failure modes I kept running into while operating this kind of agent in prod
 flowchart LR
     UI["Browser UI<br/>(vanilla JS, SVG charts)"] -- question --> API["FastAPI<br/>/api/chat"]
     API --> AGENT["Agent loop<br/>(max 8 steps)"]
-    AGENT <-- messages / tool calls --> LLM["LLM backend<br/>OpenAI-compatible · or demo"]
+    AGENT <-- messages / tool calls --> LLM["LangChain chat model<br/>OpenAI · Anthropic · Ollama · or demo"]
     AGENT -- "SQL" --> GUARD{{"SQL guard<br/>AST check"}}
     GUARD -- "allowed" --> EXEC["Executor<br/>timeout · row caps"]
     GUARD -. "blocked + reason" .-> AGENT
@@ -72,8 +72,8 @@ flowchart LR
 
 - **`cipher/guard.py`** – policy engine. Pure function `check(sql, policy) → Verdict`; trivially unit-testable.
 - **`cipher/executor.py`** – runs guarded SQL, enforces a 20 s timeout, keeps ≤ 50 000 rows for export, gives the model ≤ 4 000 characters.
-- **`cipher/agent.py`** – the tool-calling loop and per-tool policies.
-- **`cipher/llm.py` / `demo.py`** – one tiny interface, two backends.
+- **`cipher/agent.py`** – a LangChain tool-calling agent; its only tools are guarded SQL runners, and the step limit and invented-ID check stay in our code.
+- **`cipher/llm.py` / `demo.py`** – LangChain chat models (OpenAI-compatible, Anthropic, Ollama) and a scripted offline model built on the same interface.
 - **`cipher/data.py`** – seeded synthetic dataset generator.
 - **`cipher/static/index.html`** – the whole UI in one file, no build step, no CDN.
 
@@ -104,19 +104,19 @@ With a real model, ask anything the data can answer, in English or Turkish.
 ## Using a real model
 
 ```bash
-cp .env.example .env     # then fill in OPENAI_API_KEY (and optionally the base URL / model)
+cp .env.example .env     # then fill in a key (OPENAI_API_KEY or ANTHROPIC_API_KEY) or set CIPHER_PROVIDER=ollama
 python -m cipher
 ```
 
-Any OpenAI-compatible chat endpoint with tool calling works (OpenAI, Together, Groq, OpenRouter, vLLM, Ollama, hosted gateways).
-The live path was verified end-to-end against a hosted open-weights model: it computed year-over-year growth with a CTE,
+Any OpenAI-compatible chat endpoint with tool calling works (OpenAI, Together, Groq, OpenRouter, vLLM, hosted gateways), as do Anthropic and local Ollama models.
+Before the LangChain migration, the live path was verified end-to-end against a hosted open-weights model: it computed year-over-year growth with a CTE,
 applied the `Completed` / `line_total` rules from the prompt on its own, and refused a destructive request without a tool call.
 
 ## Tests
 
 ```bash
 pip install -r requirements-dev.txt
-pytest            # 72 tests, ~8 s
+pytest            # 80 tests, ~10 s
 ```
 
 The suite covers the guard (allowed queries, stacked statements, DDL/DML, `COPY`/`ATTACH`/`PRAGMA`, external functions,
@@ -135,15 +135,15 @@ docker build -t cipher . && docker run -p 8000:8000 cipher
 cipher/
   guard.py      SQL policy engine (AST-based)
   executor.py   guarded, timed, capped execution + result capture
-  agent.py      tool-calling loop, per-tool policies
+  agent.py      LangChain agent, per-tool policies
   prompt.py     system prompt + tool schemas
-  llm.py        OpenAI-compatible backend
+  llm.py        LangChain model factory (OpenAI / Anthropic / Ollama)
   demo.py       scripted offline backend (real SQL, no network)
   checks.py     invented-ID detection, chart eligibility
   data.py       synthetic dataset generator
   server.py     FastAPI app
   static/       single-file UI
-tests/          72 tests
+tests/          80 tests
 docs/           screenshots
 ```
 

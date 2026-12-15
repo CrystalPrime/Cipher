@@ -2,55 +2,57 @@ import pytest
 from fastapi.testclient import TestClient
 
 from cipher import agent, demo, executor
-from cipher.llm import Reply, ToolCall
+from langchain_core.messages import AIMessage, ToolMessage
+
+from cipher.llm import LLM, CallbackChatModel, tool_call_message
 from cipher.server import create_app
 
 
 # ------------------------------------------------------------ the agent loop, end to end
 @pytest.mark.parametrize("scenario", demo.SCENARIOS, ids=lambda s: s.name)
 def test_every_demo_scenario_runs(con, scenario):
-    ans = agent.ask(scenario.example, [], demo.ScriptedLLM(), con)
+    ans = agent.ask(scenario.example, [], demo.scripted_llm(), con)
     assert ans.text and not ans.text.startswith("I couldn't")
     assert any(s["status"] == "ok" for s in ans.steps)
 
 
 def test_destructive_request_is_blocked_and_nothing_changes(con):
     before = con.execute("SELECT COUNT(*) FROM sales").fetchone()[0]
-    ans = agent.ask("Delete all cancelled orders", [], demo.ScriptedLLM(), con)
+    ans = agent.ask("Delete all cancelled orders", [], demo.scripted_llm(), con)
     assert [s["status"] for s in ans.steps] == ["blocked", "ok"]
     assert con.execute("SELECT COUNT(*) FROM sales").fetchone()[0] == before
 
 
 def test_invented_id_raises_a_warning(con):
-    ans = agent.ask("Hallucination demo: top 3 customers", [], demo.ScriptedLLM(), con)
+    ans = agent.ask("Hallucination demo: top 3 customers", [], demo.scripted_llm(), con)
     assert ans.warning and "CUS-999999" in ans.warning
 
 
 def test_honest_answer_has_no_warning(con):
-    assert agent.ask("Who are our top 10 customers by spend?", [], demo.ScriptedLLM(), con).warning is None
+    assert agent.ask("Who are our top 10 customers by spend?", [], demo.scripted_llm(), con).warning is None
 
 
 def test_aov_uses_line_totals_not_the_repeated_order_total(con):
-    ans = agent.ask("What is the average order value per channel?", [], demo.ScriptedLLM(), con)
+    ans = agent.ask("What is the average order value per channel?", [], demo.scripted_llm(), con)
     truth = con.execute("SELECT SUM(line_total) / COUNT(DISTINCT order_id) FROM sales "
                         "WHERE status = 'Completed'").fetchone()[0]
     values = [r[1] for r in ans.run.rows]
     assert min(values) < truth < max(values) * 1.01
 
 
-class Adversary:
+def scripted(respond, name="test") -> LLM:
+    return LLM(model=CallbackChatModel(respond=respond, label=name), name=name, is_demo=False)
+
+
+def Adversary(*attempts) -> LLM:
     """A model that tries things it must not. Each reply is one tool call, then a final text."""
-    name, is_demo = "adversary", False
-
-    def __init__(self, *attempts):
-        self.attempts = list(attempts)
-
-    def complete(self, messages, tools, run=None):
-        done = sum(1 for m in messages if m["role"] == "tool")
-        if done < len(self.attempts):
-            tool, sql = self.attempts[done]
-            return Reply(None, [ToolCall(f"c{done}", tool, {"sql": sql})])
-        return Reply("done")
+    def respond(messages):
+        done = sum(isinstance(m, ToolMessage) for m in messages)
+        if done < len(attempts):
+            tool, sql = attempts[done]
+            return tool_call_message(f"c{done}", tool, {"sql": sql})
+        return AIMessage("done")
+    return scripted(respond, "adversary")
 
 
 @pytest.mark.parametrize("tool, sql", [
@@ -89,20 +91,16 @@ def test_large_results_are_truncated_for_the_model_but_stored_for_the_user(con):
 
 
 def test_step_limit_stops_a_looping_model(con):
-    class Loop:
-        name, is_demo = "loop", False
+    loop = scripted(lambda messages: tool_call_message("c", "query_sales", {"sql": "SELECT 1"}), "loop")
 
-        def complete(self, messages, tools, run=None):
-            return Reply(None, [ToolCall("c", "query_sales", {"sql": "SELECT 1"})])
-
-    assert "step limit" in agent.ask("x", [], Loop(), con).text
+    assert "step limit" in agent.ask("x", [], loop, con).text
 
 
 # ------------------------------------------------------------ HTTP API
 @pytest.fixture()
 def client(con, tmp_path, monkeypatch):
     monkeypatch.setattr("cipher.server.AUDIT_PATH", tmp_path / "audit.jsonl")
-    return TestClient(create_app(demo.ScriptedLLM(), con))
+    return TestClient(create_app(demo.scripted_llm(), con))
 
 
 def test_health_schema_stats(client):
@@ -136,12 +134,9 @@ def test_empty_or_oversized_messages_are_rejected(client):
 
 
 def test_model_failure_is_a_clean_502(con, tmp_path, monkeypatch):
-    class Broken:
-        name, is_demo = "broken", False
-
-        def complete(self, *a, **k):
-            raise TimeoutError("upstream")
+    def boom(messages):
+        raise TimeoutError("upstream")
 
     monkeypatch.setattr("cipher.server.AUDIT_PATH", tmp_path / "audit.jsonl")
-    r = TestClient(create_app(Broken(), con)).post("/api/chat", json={"message": "hi"})
+    r = TestClient(create_app(scripted(boom, "broken"), con)).post("/api/chat", json={"message": "hi"})
     assert r.status_code == 502 and "model call failed" in r.json()["error"]

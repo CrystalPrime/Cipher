@@ -1,7 +1,11 @@
 fastapi>=0.115
 uvicorn>=0.30
 duckdb>=1.1
-openai>=1.50
+langchain>=1.0
+langchain-openai>=1.0
+langchain-anthropic>=1.0
+langchain-ollama>=1.0
+langgraph>=1.0
 pandas>=2.2
 numpy>=1.26
 openpyxl>=3.1
