@@ -5,7 +5,7 @@
 <br>
 
 [![tests](https://img.shields.io/badge/tests-81%20passing-34d399?style=flat-square)](tests)
-[![python](https://img.shields.io/badge/python-3.10%2B-6366f1?style=flat-square)](requirements.txt)
+[![python](https://img.shields.io/badge/python-3.11%2B-6366f1?style=flat-square)](requirements.txt)
 [![duckdb](https://img.shields.io/badge/DuckDB-read--only-22d3ee?style=flat-square)](cipher/executor.py)
 [![license](https://img.shields.io/badge/license-MIT-9097ad?style=flat-square)](LICENSE)
 

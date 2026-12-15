@@ -2,7 +2,7 @@
 name = "cipher"
 version = "1.0.0"
 description = "Ask your data in plain language. A guarded natural-language-to-SQL analyst agent."
-requires-python = ">=3.10"
+requires-python = ">=3.11"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
